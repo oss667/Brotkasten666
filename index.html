@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Brotkasten – C64 Spiele</title>
+<link rel="icon" href="web/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="web/style.css">
+</head>
+<body class="mode-boot">
+
+<!-- Emulator (läuft im Hintergrund, wird beim Spielstart sichtbar) -->
+<div id="game" aria-hidden="true">
+  <iframe id="emu" title="C64" allow="autoplay; gamepad; fullscreen"></iframe>
+  <iframe id="emuAmiga" title="Amiga" allow="autoplay; gamepad; fullscreen; pointer-lock"></iframe>
+
+  <div id="gamebar" class="gamebar">
+    <button data-act="menu" title="Zurück zur Auswahl">‹ Auswahl</button>
+    <span class="gb-title" id="gbTitle"></span>
+    <button data-act="port" id="gbPort" title="Joystick-Port wechseln">Joystick: Port 2</button>
+    <button data-act="disk" id="gbDisk" title="Nächste Disk einlegen">Disk 1/2</button>
+    <button data-act="pause" title="Pause-Menü (Esc gedrückt halten)">Menü</button>
+    <button data-act="fullscreen" title="Vollbild">⛶</button>
+  </div>
+
+  <div id="soundhint" class="soundhint" hidden>Ton ist aus – einmal klicken oder eine Taste drücken</div>
+
+  <div id="loader" class="loader" hidden>
+    <div class="loader-bg" id="loaderBg"></div>
+    <div class="loader-box">
+      <div class="loader-cover" id="loaderCover"></div>
+      <div class="loader-title" id="loaderTitle"></div>
+      <div class="progress" id="loaderProg"><div class="bar" id="loaderBar"></div></div>
+      <div class="loader-msg"><span id="loaderMsg">lädt</span><span class="pct" id="loaderPct"></span></div>
+    </div>
+  </div>
+
+  <div id="pause" class="pause" hidden>
+    <div class="pause-box">
+      <div class="pause-head">
+        <div class="pause-title" id="pauseTitle"></div>
+        <div class="pause-sub">Pause</div>
+      </div>
+      <div class="pause-list" id="pauseList"></div>
+      <div class="pause-hint">↑ ↓ oder Joystick · Enter oder Feuer · Esc = weiterspielen</div>
+    </div>
+  </div>
+</div>
+
+<!-- Spielauswahl -->
+<div id="menu">
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="brand-text">
+        <h1>BROTKASTEN</h1>
+        <div class="tagline" id="count">C64-Spiele</div>
+      </div>
+    </div>
+    <div class="seg plat" id="platSeg" role="group" aria-label="Computer">
+      <button data-plat="c64" class="on">C64</button>
+      <button data-plat="amiga">Amiga</button>
+    </div>
+    <div class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="q" type="search" placeholder="Spiel suchen …" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Sortierung">
+        <button id="sortAz" class="on">A–Z</button>
+        <button id="sortRecent">Zuletzt</button>
+      </div>
+      <span class="chip" id="padChip" title="Joystick-Status – falls nicht erkannt: einmal Feuer drücken">🕹 kein Joystick</span>
+      <button class="pill" id="btnImport" title="Spiele, ROMs oder eine Sicherung importieren">＋ Spiele</button>
+      <button class="pill" id="btnCovers" title="Für alle Spiele ohne Cover passende Cover aus dem Internet holen">Cover finden</button>
+      <input type="file" id="fileImport" multiple hidden>
+      <button class="iconbtn" id="btnFull" title="Vollbild">⛶</button>
+      <button class="iconbtn" id="btnHelp" title="Hilfe">?</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <main id="grid" class="grid" aria-live="polite"></main>
+
+  <div id="empty" class="empty" hidden>
+    <div class="empty-screen">
+      <div class="wb-bar amiga-only">Workbench</div>
+      <div class="c64-only">**** BROTKASTEN ****</div>
+      <div>&nbsp;</div>
+      <div id="emptyMsg">NOCH KEINE SPIELE GEFUNDEN.</div>
+      <div>&nbsp;</div>
+      <div class="c64-only">READY.</div>
+      <div class="c64-only"><span class="cursor"></span></div>
+      <div class="wb-disk amiga-only"><span></span></div>
+    </div>
+    <div id="emptyHelp" class="empty-help">
+      <button class="pill primary big" id="btnImportEmpty">＋ Spiele hinzufügen</button>
+      <p>… oder Spieldateien einfach in dieses Fenster ziehen.<br>Erlaubt: <span id="emptyFormats">.d64 .g64 .d81 .t64 .prg .p00 .crt .tap .zip und .sid (Musik)</span>.<br>ROMs und Kickstarts importierst du genauso. Alles bleibt in diesem Browser gespeichert.</p>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <span><b>↑ ↓ ← →</b> / Joystick auswählen</span>
+    <span><b>Enter</b> / Feuer starten</span>
+    <span><b>Esc halten</b> im Spiel = Menü</span>
+    <span>Bild auf eine Kachel ziehen = Cover</span>
+  </footer>
+</div>
+
+<div id="help" class="help" hidden>
+  <div class="help-box">
+    <button class="help-close" id="helpClose" title="Schließen">×</button>
+    <h2>So funktioniert's</h2>
+    <h3>Zuerst: ROMs</h3>
+    <p>Beim ersten Mal braucht jeder Browser einmal deine ROM-Dateien: für den C64 Kernal, Basic, Zeichensatz und 1541, für den Amiga die Kickstart 1.3 (A500) und gern auch 3.1 (A1200). Einfach ins Fenster ziehen oder <b>＋ Spiele</b> klicken – der Brotkasten erkennt sie selbst. Sie liegen nur in diesem Browser, nicht im Internet.</p>
+    <h3>Spiele hinzufügen und löschen</h3>
+    <p>Klick auf <b>＋ Spiele</b> oder zieh Spieldateien einfach ins Fenster. Sie werden in diesem Browser gespeichert und sind beim nächsten Besuch wieder da. C64: .d64, .g64, .d81, .t64, .prg, .p00, .crt, .tap, .zip und .sid (Musik). Amiga: .adf, .adz, .dms, .hdf, .exe, .zip. Amiga-Dateien landen automatisch in der Amiga-Liste, auch wenn gerade C64 gewählt ist. Der Dateiname wird zum Spielnamen – Unterstriche werden zu Leerzeichen.</p>
+    <p>Mehrere Disks? Nenne sie z.&nbsp;B. <i>Spiel_S1.d64</i> und <i>Spiel_S2.d64</i> (oder „Disk 1“/„Disk 2“). Sie werden zu einem Spiel zusammengefasst, im Menü (Esc halten) wechselst du die Disk.</p>
+    <p>Löschen und Umbenennen: <b>⋯</b> an der Kachel oder Rechtsklick. Gelöschte Spiele sind endgültig weg – nur direkt danach gibt es ein paar Sekunden lang „Rückgängig“.</p>
+    <h3>Amiga</h3>
+    <p>Oben links zwischen <b>C64</b> und <b>Amiga</b> umschalten – jeder Computer hat seine eigene Spieleliste. Der Brotkasten nimmt automatisch Kickstart 1.3 (Amiga 500); Spiele mit „AGA“ oder „A1200“ im Namen starten mit Kickstart 3.1 als Amiga 1200. Im Menü (Esc halten) kannst du das Modell pro Spiel umstellen.</p>
+    <p>Viele Amiga-Spiele brauchen die <b>Maus</b>: einmal ins Bild klicken, dann steuert deine Maus/dein Trackpad den Amiga. Esc gibt die Maus wieder frei. Spiele mit mehreren Disks: Disk 2 steckt automatisch im zweiten Laufwerk (DF1); weitere Disks wechselst du im Menü.</p>
+    <h3>Cover</h3>
+    <p><b>Cover finden</b> (oben) holt für alle Spiele ohne Cover automatisch passende Verpackungsbilder aus dem Internet. Für ein einzelnes Spiel: auf <b>⋯</b> an der Kachel klicken (oder Rechtsklick) → <i>Cover suchen</i>. Dort kannst du zwischen Verpackung und Titelbild wählen.</p>
+    <p>Zieh eine Bilddatei direkt auf eine Kachel (Bilder aus anderen Webseiten am besten erst speichern, viele Seiten erlauben keinen direkten Zugriff). Hat ein Spiel kein Cover, macht der Launcher beim Spielen automatisch ein Titelbild. Im Menü (Esc halten) kannst du das aktuelle Bild als Cover speichern.</p>
+    <h3>Steuerung</h3>
+    <p>Joystick (USB) oder – ohne Joystick – Pfeiltasten + Leertaste. Die meisten Spiele nutzen <b>Port 2</b>. Bewegt sich nichts, im Menü auf Port 1 umschalten. Die Einstellung merkt sich der Launcher pro Spiel.</p>
+    <p><b>Esc gedrückt halten</b> öffnet das Menü (Port, Disk wechseln, Cover, zurück zur Auswahl). <b>Esc kurz</b> ist die RUN/STOP-Taste. Weitere C64-Tasten: <b>Tab</b> = CTRL, <b>linke Wahltaste ⌥</b> = C=, <b>Bild&nbsp;↑</b> (fn&nbsp;+&nbsp;↑) = RESTORE.</p>
+    <h3>Wo liegen meine Spiele?</h3>
+    <p>Spiele, Cover und ROMs liegen nur im Speicher <b>dieses Browsers auf diesem Gerät</b> – nicht auf GitHub und nicht in der Cloud. Ein anderes Gerät oder ein anderer Browser hat seine eigene Sammlung. Wenn du die Browserdaten für diese Seite löschst, ist die Sammlung weg.</p>
+    <p>Deshalb ab und zu sichern: <button class="linkbtn" id="btnBackup">Sammlung als ZIP sichern</button>. Die ZIP auf einem anderen Gerät einfach importieren (<button class="linkbtn" id="btnRestore">ZIP importieren …</button>) – dann ist dort alles wieder da. Eine ZIP deines Mac-Brotkasten-Ordners klappt genauso.</p>
+    <p class="small" id="storeInfo"></p>
+    <p class="small">Emulatoren: vc64web / VirtualC64 und vAmigaWeb / vAmiga von Dirk W. Hoffmann und Mithrendal (GPL-3.0), Quelltext: <a href="https://github.com/vc64web/vc64web" target="_blank" rel="noopener">vc64web</a> · <a href="https://github.com/vAmigaWeb/vAmigaWeb" target="_blank" rel="noopener">vAmigaWeb</a>.</p>
+  </div>
+</div>
+
+<!-- Kontextmenü einer Kachel -->
+<div id="ctx" class="ctx" hidden>
+  <button data-act="cover">Cover suchen …</button>
+  <button data-act="rename">Umbenennen …</button>
+  <button data-act="delete" class="danger">Löschen …</button>
+</div>
+
+<!-- Cover-Suche -->
+<div id="coverpick" class="modal" hidden>
+  <div class="modal-box wide" id="cpBox">
+    <button class="help-close" data-close title="Schließen">×</button>
+    <h2 id="cpTitle">Cover suchen</h2>
+    <div class="cp-bar">
+      <div class="search small">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="cpQ" type="search" placeholder="Spielname …" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="seg" role="group">
+        <button id="cpBox1" class="on" data-kind="box">Verpackung</button>
+        <button id="cpBox2" data-kind="title">Titelbild</button>
+      </div>
+    </div>
+    <div class="cp-grid" id="cpGrid"></div>
+    <div class="cp-foot">
+      <span class="muted">Quelle: libretro-thumbnails · Bild aus dem Browser hier hineinziehen geht auch</span>
+      <span class="cp-actions">
+        <button class="pill" id="cpWeb">Im Web suchen ↗</button>
+        <button class="pill" id="cpFile">Eigenes Bild …</button>
+        <button class="pill danger" id="cpRemove">Cover entfernen</button>
+        <input type="file" id="cpFileInput" accept="image/*" hidden>
+      </span>
+    </div>
+  </div>
+</div>
+
+<!-- Rückfrage / Eingabe -->
+<div id="dialog" class="modal" hidden>
+  <div class="modal-box">
+    <h2 id="dlgTitle"></h2>
+    <p id="dlgText"></p>
+    <input id="dlgInput" class="dlg-input" type="text" autocomplete="off" spellcheck="false" hidden>
+    <div class="dlg-buttons">
+      <button class="pill" id="dlgCancel">Abbrechen</button>
+      <button class="pill primary" id="dlgOk">OK</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<div id="drophint" class="drophint" hidden>Bild loslassen = neues Cover</div>
+
+<script src="emu/js/jszip.min.js"></script>
+<script src="web/store.js"></script>
+<script src="web/formats.js"></script>
+<script src="web/app.js"></script>
+</body>
+</html>
