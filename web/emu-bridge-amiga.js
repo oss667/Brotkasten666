@@ -96,6 +96,12 @@
         setTimeout(() => { try { wasm_key(kc, 0); } catch (e) {} }, ms || 120);
       } catch (e) {}
     },
+    /** Taste direkt drücken/loslassen (Tastencode wie KeyboardEvent.code) */
+    key(code, down) {
+      try { const kc = key_translation_map[code]; if (kc !== undefined) wasm_key(kc, down ? 1 : 0); } catch (e) {}
+    },
+    mouseMove(dx, dy) { try { Module._wasm_mouse(1, dx, dy); } catch (e) {} },
+    mouseButton(b, down) { try { Module._wasm_mouse_button(1, b, down ? 1 : 0); } catch (e) {} },
     audioOn() {
       try { if (typeof click_unlock_WebAudio === 'function') click_unlock_WebAudio(); else audioContext.resume(); } catch (e) {}
     },

@@ -31,6 +31,22 @@
     <button data-act="fullscreen" title="Vollbild">⛶</button>
   </div>
 
+  <div id="touchUI" hidden>
+    <div id="tMouse" hidden></div>
+    <div id="tStick" class="tstick" hidden><div class="tknob"></div></div>
+    <div id="tBtns" class="tbtns" hidden>
+      <button id="tAlt" class="tbtn alt">LEER</button>
+      <button id="tFire" class="tbtn fire">FEUER</button>
+    </div>
+    <div id="tTools">
+      <button data-t="keys" title="Tastatur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M6.5 14h.01M17.5 14h.01M9.5 14h5"/></svg></button>
+      <button data-t="pad" title="Joystick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="5.5" r="3"/><path d="M12 8.5v7"/><rect x="4" y="15.5" width="16" height="5" rx="2.5"/></svg></button>
+      <button data-t="mouse" title="Maus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 3v6"/></svg></button>
+      <button data-t="menu" title="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+    </div>
+    <div id="tKeys" class="tkeys" hidden></div>
+  </div>
+
   <div id="soundhint" class="soundhint" hidden>Ton ist aus – einmal ins Bild klicken oder tippen</div>
 
   <div id="loader" class="loader" hidden>
@@ -138,7 +154,8 @@
     <p><b>Gamepad</b> (Xbox, PlayStation, 8BitDo …): Steuerkreuz oder Stick = Joystick, <b>A/B</b> und Schultertasten = Feuer, <b>X</b> = Leertaste, <b>Y</b> = F1, <b>Select</b> = RUN/STOP, <b>Start</b> = Menü. Auch im Menü wählst du mit dem Steuerkreuz und startest mit A.</p>
     <h3>iPad und iPhone</h3>
     <p>In Safari auf <b>Teilen → Zum Home-Bildschirm</b> tippen. Dann startet der Brotkasten wie eine App ohne Adressleiste, und die Daten bleiben zuverlässiger erhalten. Achtung: Die Home-Bildschirm-App hat einen eigenen Speicher – ROMs und Spiele also dort importieren. Am einfachsten die Sammlungs-ZIP per AirDrop in „Dateien“ legen und über <b>＋ Spiele</b> auswählen.</p>
-    <p>Gamepad in den iOS-Einstellungen unter Bluetooth koppeln und im Brotkasten einmal eine Taste drücken. Für Ton einmal ins Bild tippen. Im Spiel blendet ein Tippen die Leiste mit <i>Menü</i> und <i>‹ Auswahl</i> ein. Amiga-Spiele, die eine Maus brauchen, gehen mit Touch nicht.</p>
+    <p><b>Ohne Gamepad</b> steuerst du per Touch: links unten der Joystick, rechts <b>FEUER</b> und <b>LEER</b> (Leertaste). Oben rechts im Spiel: <b>Tastatur</b> (C64- bzw. Amiga-Tastatur, z.&nbsp;B. für Kaiser; SHIFT, C= und CTRL gelten für die nächste Taste), <b>Joystick</b> ein/aus, beim Amiga die <b>Maus</b> (übers Bild wischen = bewegen, tippen = Klick, mit zwei Fingern tippen = rechte Taste, kurz halten = ziehen; L und R sind die Maustasten) und <b>Menü</b>. Was du pro Spiel einschaltest, merkt sich der Brotkasten.</p>
+    <p><b>Mit Gamepad:</b> in den iOS-Einstellungen unter Bluetooth koppeln und im Brotkasten einmal eine Taste drücken. Für Ton einmal ins Bild tippen.</p>
     <h3>Wo liegen meine Spiele?</h3>
     <p>Spiele, Cover und ROMs liegen nur im Speicher <b>dieses Browsers auf diesem Gerät</b> – nicht auf GitHub und nicht in der Cloud. Ein anderes Gerät oder ein anderer Browser hat seine eigene Sammlung. Wenn du die Browserdaten für diese Seite löschst, ist die Sammlung weg.</p>
     <p>Deshalb ab und zu sichern: <button class="linkbtn" id="btnBackup">Sammlung als ZIP sichern</button>. Die ZIP auf einem anderen Gerät einfach importieren (<button class="linkbtn" id="btnRestore">ZIP importieren …</button>) – dann ist dort alles wieder da. Eine ZIP deines Mac-Brotkasten-Ordners klappt genauso.</p>

@@ -82,6 +82,12 @@
         setTimeout(() => { try { wasm_key(rc[0], rc[1], 0); } catch (e) {} }, ms || 120);
       } catch (e) {}
     },
+    /** Taste direkt drücken/loslassen (Index der C64-Tastatur wie in vc64web) */
+    key(idx, down) {
+      try { const rc = c64keymap[idx]; if (rc && rc[0] < 8) wasm_key(rc[0], rc[1], down ? 1 : 0); } catch (e) {}
+    },
+    mouseMove() {},
+    mouseButton() {},
     releaseAll() {
       for (const p of ['1', '2']) { emit_joystick_cmd(p + 'RELEASE_XY'); emit_joystick_cmd(p + 'RELEASE_FIRE'); }
     },

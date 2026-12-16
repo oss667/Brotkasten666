@@ -98,6 +98,7 @@
     document.body.className = 'mode-' + m;
     if (m === 'menu') { $('#game').setAttribute('aria-hidden', 'true'); }
     else $('#game').removeAttribute('aria-hidden');
+    applyTouch();
   }
 
   // ================================================================ Bibliothek
@@ -484,6 +485,7 @@
     unlockAudio();
     S.cur = g;
     S.port = LS.get(lk('port.' + g.key), 2);
+    if (T) { touchReset(); loadTouch(g); }
     setMode('game');
     showLoader(g, S.emuReady ? 'lädt' : P().label + ' startet');
     if (!S.emuReady) { S.pending = g; bootEmu(S.platform); return; }
@@ -662,6 +664,7 @@
 
   function backToMenu() {
     clearInterval(S.loadTimer); clearTimeout(S.coverTimer); clearInterval(S.guardTimer);
+    touchReset();
     if (S.bk) { S.bk.pause(); S.bk.releaseAll(); S.bk.audioOff(); S.bk.cursor(true); }
     $('#pause').hidden = true; $('#loader').hidden = true; $('#soundhint').hidden = true;
     $('#gamebar').classList.remove('show');
@@ -730,6 +733,7 @@
   let pauseItems = [], pauseSel = 0;
   function openPause() {
     if (S.mode !== 'game') return;
+    touchReset();
     S.bk.pause(); S.bk.releaseAll(); S.padSent = [];
     setMode('pause');
     $('#gamebar').classList.remove('show');
@@ -1551,6 +1555,237 @@
     if (p.fire !== st.fire) S.bk.joy(port, st.fire ? 'PRESS_FIRE' : 'RELEASE_FIRE');
     S.padSent[i] = { x: st.x, y: st.y, fire: st.fire, port };
   }
+
+  // ================================================================ Touch-Steuerung (iPad/iPhone)
+  // Joystick + Feuer, Bildschirm-Tastatur (C64/Amiga) und Maus per Wischen (Amiga).
+  // Was pro Spiel eingeschaltet ist, merkt sich der Brotkasten.
+  var T = null;
+  const TOUCH_UI = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
+  const KB = {
+    c64: [
+      [['←', 0], ['1', 1], ['2', 2], ['3', 3], ['4', 4], ['5', 5], ['6', 6], ['7', 7], ['8', 8], ['9', 9], ['0', 10], ['+', 11], ['−', 12], ['DEL', 15, 1.3, 'fn']],
+      [['CTRL', 17, 1.3, 'mod'], ['Q', 18], ['W', 19], ['E', 20], ['R', 21], ['T', 22], ['Y', 23], ['U', 24], ['I', 25], ['O', 26], ['P', 27], ['@', 28], ['*', 29], ['↑', 30]],
+      [['STOP', 33, 1.3, 'fn'], ['A', 35], ['S', 36], ['D', 37], ['F', 38], ['G', 39], ['H', 40], ['J', 41], ['K', 42], ['L', 43], [':', 44], [';', 45], ['=', 46], ['RETURN', 47, 1.9, 'fn']],
+      [['SHIFT', 50, 1.7, 'mod'], ['Z', 51], ['X', 52], ['C', 53], ['V', 54], ['B', 55], ['N', 56], ['M', 57], [',', 58], ['.', 59], ['/', 60], ['£', 13], ['HOME', 14, 1.3, 'fn']],
+      [['C=', 49, 1.3, 'mod'], ['SPACE', 65, 4.6], ['◀', [50, 63], 1, 'fn'], ['▲', [50, 62], 1, 'fn'], ['▼', 62, 1, 'fn'], ['▶', 63, 1, 'fn'], ['F1', 16, 1, 'fn'], ['F3', 32, 1, 'fn'], ['F5', 48, 1, 'fn'], ['F7', 64, 1, 'fn']]
+    ],
+    amiga: [
+      [['Esc', 'Escape', 1.2, 'fn'], ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => ['F' + n, 'F' + n, 1, 'fn']), ['Del', 'Delete', 1.1, 'fn'], ['Help', 'Help', 1.2, 'fn']],
+      [...'1234567890'.split('').map(d => [d, 'Digit' + d]), ['-', 'Minus'], ['=', 'Equal'], ['⌫', 'Backspace', 1.5, 'fn']],
+      [['Tab', 'Tab', 1.4, 'fn'], ...'QWERTYUIOP'.split('').map(c => [c, 'Key' + c]), ['[', 'BracketLeft'], [']', 'BracketRight']],
+      [['Ctrl', 'ControlLeft', 1.5, 'mod'], ...'ASDFGHJKL'.split('').map(c => [c, 'Key' + c]), [';', 'Semicolon'], ["'", 'Quote'], ['Return', 'Enter', 1.9, 'fn']],
+      [['Shift', 'ShiftLeft', 2, 'mod'], ...'ZXCVBNM'.split('').map(c => [c, 'Key' + c]), [',', 'Comma'], ['.', 'Period'], ['/', 'Slash'], ['▲', 'ArrowUp', 1, 'fn'], ['Shift', 'ShiftRight', 1.3, 'mod']],
+      [['Alt', 'AltLeft', 1.3, 'mod'], ['A', 'leftAmiga', 1.3, 'mod amiga'], ['SPACE', 'Space', 6], ['A', 'rightAmiga', 1.3, 'mod amiga'], ['◀', 'ArrowLeft', 1, 'fn'], ['▼', 'ArrowDown', 1, 'fn'], ['▶', 'ArrowRight', 1, 'fn']]
+    ]
+  };
+  T = { pad: true, keys: false, mouse: false, st: { x: 0, y: 0 }, fire: false, stickId: null, latched: new Set(), down: new Map() };
+  const spaceKey = () => (S.platform === 'c64' ? 65 : 'Space');
+
+  function loadTouch(g) {
+    const p = (LS.get(lk('touch'), {}) || {})[g.key];
+    T.keys = p ? !!p.keys : false;
+    T.mouse = p ? !!p.mouse && S.platform === 'amiga' : false;
+    T.pad = p ? !!p.pad : !S.padCount;
+    T.latched.clear();
+  }
+  function saveTouch() {
+    if (!S.cur) return;
+    const all = LS.get(lk('touch'), {}) || {};
+    all[S.cur.key] = { keys: T.keys, pad: T.pad, mouse: T.mouse };
+    LS.set(lk('touch'), all);
+  }
+  function touchReset() {
+    if (!T) return;
+    T.st = { x: 0, y: 0 }; T.fire = false; T.stickId = null;
+    const k = $('#tStick .tknob'); if (k) k.style.transform = '';
+    if (S.bk) {
+      for (const d of T.down.values()) { [].concat(d.ks).forEach(x => S.bk.key(x, false)); d.mods.forEach(m => S.bk.key(m, false)); }
+      for (const m of T.latched) S.bk.key(m, false);
+      try { S.bk.mouseButton(1, false); S.bk.mouseButton(3, false); } catch (e) {}
+    }
+    T.down.clear(); T.latched.clear();
+    document.querySelectorAll('#touchUI .down, #tKeys .on').forEach(el => el.classList.remove('down', 'on'));
+  }
+  function buildKeyboard() {
+    const el = $('#tKeys');
+    el.innerHTML = '';
+    el.dataset.plat = S.platform;
+    const rows = KB[S.platform];
+    el.style.setProperty('--rows', rows.length);
+    for (const row of rows) {
+      const r = document.createElement('div'); r.className = 'krow';
+      for (const [label, k, w, cls] of row) {
+        const b = document.createElement('button');
+        b.className = 'key' + (cls ? ' ' + cls : '');
+        b.textContent = label;
+        b.style.flexGrow = w || 1;
+        b._k = k; b._mod = !!cls && cls.includes('mod');
+        r.appendChild(b);
+      }
+      el.appendChild(r);
+    }
+  }
+  function applyTouch() {
+    if (!T) return;
+    const ui = $('#touchUI');
+    const on = TOUCH_UI && S.mode === 'game';
+    ui.hidden = !on;
+    $('#game').classList.toggle('kbd', on && T.keys);
+    if (!on) return;
+    const amiga = S.platform === 'amiga';
+    if (T.keys && $('#tKeys').dataset.plat !== S.platform) buildKeyboard();
+    $('#tKeys').hidden = !T.keys;
+    const mouse = T.mouse && amiga;
+    const pad = T.pad && !mouse;
+    $('#tStick').hidden = !pad || T.keys;
+    $('#tBtns').hidden = !(pad || mouse) || T.keys;
+    $('#tFire').textContent = mouse ? 'L' : 'FEUER';
+    $('#tAlt').textContent = mouse ? 'R' : 'LEER';
+    $('#tMouse').hidden = !mouse || T.keys;
+    ui.classList.toggle('mouse', mouse);
+    const tb = s => $('#tTools [data-t="' + s + '"]');
+    tb('mouse').hidden = !amiga;
+    tb('keys').classList.toggle('on', T.keys);
+    tb('pad').classList.toggle('on', pad);
+    tb('mouse').classList.toggle('on', mouse);
+    if (T.keys) requestAnimationFrame(() => $('#game').style.setProperty('--kbh', $('#tKeys').offsetHeight + 'px'));
+  }
+  function sendTouchJoy() {
+    if (!S.bk || S.mode !== 'game') return;
+    forwardPad('touch', { x: T.st.x, y: T.st.y, fire: T.fire }, S.port);
+    S.firstInputAt = S.firstInputAt || Date.now();
+  }
+  // Joystick
+  (() => {
+    const stick = $('#tStick'), knob = stick.querySelector('.tknob');
+    const move = e => {
+      const r = stick.getBoundingClientRect(), R = r.width / 2;
+      const dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
+      const dist = Math.hypot(dx, dy) || 1, max = R * 0.5;
+      const f = dist > max ? max / dist : 1;
+      knob.style.transform = `translate(${dx * f}px, ${dy * f}px)`;
+      let x = 0, y = 0;
+      if (dist > R * 0.22) {
+        const nx = dx / dist, ny = dy / dist;
+        x = nx > 0.38 ? 1 : nx < -0.38 ? -1 : 0;
+        y = ny > 0.38 ? 1 : ny < -0.38 ? -1 : 0;
+      }
+      if (x !== T.st.x || y !== T.st.y) { T.st = { x, y }; sendTouchJoy(); }
+    };
+    stick.addEventListener('pointerdown', e => {
+      e.preventDefault(); unlockAudio();
+      try { stick.setPointerCapture(e.pointerId); } catch (_) {}
+      T.stickId = e.pointerId; move(e);
+    });
+    stick.addEventListener('pointermove', e => { if (e.pointerId === T.stickId) move(e); });
+    const end = e => {
+      if (e.pointerId !== T.stickId) return;
+      T.stickId = null; knob.style.transform = '';
+      if (T.st.x || T.st.y) { T.st = { x: 0, y: 0 }; sendTouchJoy(); }
+    };
+    stick.addEventListener('pointerup', end);
+    stick.addEventListener('pointercancel', end);
+  })();
+  // Feuer / Leertaste (im Maus-Modus: linke / rechte Maustaste)
+  function holdButton(el, down, up) {
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault(); unlockAudio();
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      el.classList.add('down'); down();
+    });
+    const end = () => { if (!el.classList.contains('down')) return; el.classList.remove('down'); up(); };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  }
+  const isMouse = () => T.mouse && S.platform === 'amiga';
+  holdButton($('#tFire'),
+    () => { if (!S.bk) return; if (isMouse()) S.bk.mouseButton(1, true); else { T.fire = true; sendTouchJoy(); } },
+    () => { if (!S.bk) return; if (isMouse()) S.bk.mouseButton(1, false); else { T.fire = false; sendTouchJoy(); } });
+  holdButton($('#tAlt'),
+    () => { if (!S.bk) return; if (isMouse()) S.bk.mouseButton(3, true); else S.bk.key(spaceKey(), true); },
+    () => { if (!S.bk) return; if (isMouse()) S.bk.mouseButton(3, false); else S.bk.key(spaceKey(), false); });
+  // Maus: wischen = bewegen, tippen = Klick, zwei Finger = rechte Taste, halten = ziehen
+  (() => {
+    const ml = $('#tMouse'), pts = new Map();
+    let timer = null, moved = false, multi = false, holding = false, t0 = 0;
+    ml.addEventListener('pointerdown', e => {
+      e.preventDefault(); unlockAudio();
+      try { ml.setPointerCapture(e.pointerId); } catch (_) {}
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY, path: 0 });
+      if (pts.size === 1) {
+        moved = false; multi = false; holding = false; t0 = performance.now();
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (!moved && pts.size === 1 && S.bk) { holding = true; S.bk.mouseButton(1, true); ml.classList.add('drag'); }
+        }, 450);
+      } else multi = true;
+    });
+    ml.addEventListener('pointermove', e => {
+      const p = pts.get(e.pointerId); if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      p.x = e.clientX; p.y = e.clientY; p.path += Math.abs(dx) + Math.abs(dy);
+      if (p.path > 8) moved = true;
+      if (pts.size === 1 && S.bk && (dx || dy)) S.bk.mouseMove(Math.round(dx * 2), Math.round(dy * 2));
+    });
+    const end = e => {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId);
+      if (pts.size) return;
+      clearTimeout(timer);
+      if (!S.bk) return;
+      if (holding) { S.bk.mouseButton(1, false); ml.classList.remove('drag'); }
+      else if (!moved && performance.now() - t0 < 350) {
+        const b = multi ? 3 : 1;
+        S.bk.mouseButton(b, true); setTimeout(() => S.bk && S.bk.mouseButton(b, false), 90);
+      }
+    };
+    ml.addEventListener('pointerup', end);
+    ml.addEventListener('pointercancel', end);
+  })();
+  // Bildschirm-Tastatur
+  (() => {
+    const kb = $('#tKeys');
+    const markMods = () => kb.querySelectorAll('.key.mod').forEach(b => b.classList.toggle('on', T.latched.has(b._k)));
+    kb.addEventListener('pointerdown', e => {
+      const b = e.target.closest('.key'); if (!b || !S.bk) return;
+      e.preventDefault(); unlockAudio();
+      if (b._mod) {
+        if (T.latched.has(b._k)) T.latched.delete(b._k); else T.latched.add(b._k);
+        markMods(); return;
+      }
+      try { b.setPointerCapture(e.pointerId); } catch (_) {}
+      const ks = [].concat(b._k), mods = [...T.latched];
+      mods.forEach(m => S.bk.key(m, true));
+      ks.forEach(k => S.bk.key(k, true));
+      b.classList.add('down');
+      T.down.set(e.pointerId, { b, ks, mods, t: performance.now() });
+    });
+    const end = e => {
+      const d = T.down.get(e.pointerId); if (!d) return;
+      T.down.delete(e.pointerId);
+      const release = () => {
+        if (S.bk) { d.ks.slice().reverse().forEach(k => S.bk.key(k, false)); d.mods.forEach(m => S.bk.key(m, false)); }
+        d.b.classList.remove('down');
+      };
+      const held = performance.now() - d.t;
+      if (held < 80) setTimeout(release, 80 - held); else release();
+      if (d.mods.length) { d.mods.forEach(m => T.latched.delete(m)); markMods(); }
+    };
+    kb.addEventListener('pointerup', end);
+    kb.addEventListener('pointercancel', end);
+    kb.addEventListener('contextmenu', e => e.preventDefault());
+  })();
+  $('#tTools').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const t = b.dataset.t;
+    if (t === 'menu') { openPause(); return; }
+    touchReset();
+    if (t === 'keys') T.keys = !T.keys;
+    if (t === 'pad') { T.pad = !(T.pad && !isMouse()); if (T.pad) T.mouse = false; }
+    if (t === 'mouse') { T.mouse = !T.mouse; if (T.mouse) T.pad = false; }
+    saveTouch(); applyTouch();
+  });
+  $('#touchUI').addEventListener('contextmenu', e => e.preventDefault());
 
   // ================================================================ Sonstiges
   function toggleFull() {

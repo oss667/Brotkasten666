@@ -313,6 +313,61 @@ body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .pause-hint { display: none; }
 }
 
+/* ---------------------------------------------------------- Touch-Steuerung im Spiel */
+#game.kbd #emu, #game.kbd #emuAmiga { height: calc(100% - var(--kbh, 40vh)); }
+#touchUI { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+#touchUI[hidden], #touchUI [hidden] { display: none !important; }
+#touchUI > * { pointer-events: auto; }
+#tMouse { position: absolute; inset: 0; touch-action: none; }
+#tMouse.drag { box-shadow: inset 0 0 0 3px rgba(141,131,255,.55); }
+.tstick {
+  position: absolute; left: max(24px, env(safe-area-inset-left)); bottom: max(24px, env(safe-area-inset-bottom));
+  width: 150px; height: 150px; border-radius: 50%; touch-action: none;
+  background: radial-gradient(circle, rgba(255,255,255,.12), rgba(255,255,255,.04) 68%);
+  border: 2px solid rgba(255,255,255,.18);
+}
+.tknob {
+  position: absolute; left: 50%; top: 50%; width: 66px; height: 66px; margin: -33px 0 0 -33px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, rgba(255,140,128,.95), rgba(224,53,43,.85) 55%, rgba(125,18,14,.9));
+  box-shadow: 0 6px 18px rgba(0,0,0,.45); transition: transform .05s linear; pointer-events: none;
+}
+.tbtns {
+  position: absolute; right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom));
+  display: flex; align-items: flex-end; gap: 16px;
+}
+.tbtn {
+  touch-action: none; border-radius: 50%; color: #fff; font: 700 13px/1 system-ui, sans-serif; letter-spacing: .06em;
+  border: 2px solid rgba(255,255,255,.22); -webkit-user-select: none; user-select: none; padding: 0;
+}
+.tbtn.fire { width: 96px; height: 96px; background: rgba(224,53,43,.6); }
+.tbtn.alt { width: 64px; height: 64px; background: rgba(255,255,255,.14); font-size: 11px; margin-bottom: 46px; }
+#touchUI.mouse .tbtn.fire { background: rgba(141,131,255,.55); font-size: 20px; }
+#touchUI.mouse .tbtn.alt { font-size: 18px; }
+.tbtn.down { filter: brightness(1.45); transform: scale(.94); }
+#tTools { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 8px; }
+#tTools button {
+  width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; padding: 0; color: #fff;
+  background: rgba(16,18,38,.6); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+#tTools button.on { background: var(--accent); border-color: transparent; }
+#tTools svg { width: 22px; height: 22px; }
+.tkeys {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 5px; touch-action: none;
+  padding: 7px max(7px, env(safe-area-inset-right)) max(7px, env(safe-area-inset-bottom)) max(7px, env(safe-area-inset-left));
+  background: #14162b; border-top: 1px solid rgba(255,255,255,.1);
+  --kh: clamp(28px, calc((46vh - 24px) / var(--rows, 5) - 5px), 54px);
+}
+.krow { display: flex; gap: 5px; }
+.key {
+  flex: 1 1 0; min-width: 0; height: var(--kh); padding: 0; border: 0; border-bottom: 2px solid #0c0d1d; border-radius: 7px;
+  background: #2b2e4f; color: #eef0ff; font: 600 clamp(11px, 1.7vw, 17px)/1 system-ui, sans-serif;
+  -webkit-user-select: none; user-select: none; touch-action: none; overflow: hidden; white-space: nowrap;
+}
+.key.fn, .key.mod { background: #3b3766; font-size: clamp(9px, 1.25vw, 13px); letter-spacing: .03em; }
+.key.amiga { font-style: italic; }
+.key.mod.on { background: var(--accent); }
+.key.down { background: #7067e0; transform: translateY(1px); }
+
 /* Web-Variante */
 .help-box a { color: var(--accent2); }
 @media (display-mode: standalone) { .top { padding-top: max(10px, env(safe-area-inset-top)) !important; } .gamebar { top: max(14px, env(safe-area-inset-top)); } }
