@@ -1,0 +1,3 @@
+Dieser Ordner enthält vc64web (https://github.com/vc64web/virtualc64web),
+basierend auf VirtualC64 von Dirk W. Hoffmann. Lizenz: GNU GPL v3 (siehe LICENSE-vc64web-GPL3.txt).
+Angepasst für Brotkasten: Analytics-Skript und Service-Worker entfernt.
