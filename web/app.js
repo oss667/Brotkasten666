@@ -422,6 +422,8 @@
     }, true);
     w.addEventListener('mousemove', showGamebar, true);
     w.addEventListener('mousedown', () => { unlockAudio(); showGamebar(); }, true);
+    w.addEventListener('touchstart', () => { unlockAudio(); showGamebar(); }, { capture: true, passive: true });
+    w.addEventListener('touchend', unlockAudio, { capture: true, passive: true });
     w.addEventListener('dragover', e => e.preventDefault(), true);
     w.addEventListener('drop', e => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
   }
@@ -762,7 +764,7 @@
   function pauseSelect(i) {
     pauseSel = (i + pauseItems.length) % pauseItems.length;
     [...$('#pauseList').children].forEach((b, k) => b.classList.toggle('sel', k === pauseSel));
-    const b = $('#pauseList').children[pauseSel]; if (b) b.focus({ preventScroll: true });
+    const b = $('#pauseList').children[pauseSel]; if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
   }
   function closePause() {
     $('#pause').hidden = true;
@@ -1480,14 +1482,21 @@
         const v = ax[9];
         for (let k = 0; k < 8; k++) if (Math.abs(v - (-1 + k * 2 / 7)) < 0.05) { [x, y] = HAT[k]; break; }
       }
-      let fire = false;
-      for (let i = 0; i < Math.min(8, bt.length); i++) if (down(i)) fire = true;
-      const menu = std ? (down(8) || down(9) || down(16)) : false;
-      out.push({ idx: p.index, id: p.id, x, y, fire, menu });
+      let fire = false, keys = null, menu = false;
+      if (std) {
+        // A/B und Schultertasten = Feuer, X = Leertaste, Y = F1, Select = RUN/STOP, Start = Menü
+        fire = [0, 1, 4, 5, 6, 7].some(down);
+        keys = { space: down(2), f1: down(3), stop: down(8) };
+        menu = down(9) || down(16);
+      } else {
+        for (let i = 0; i < Math.min(8, bt.length); i++) if (down(i)) fire = true;
+      }
+      out.push({ idx: p.index, id: p.id, x, y, fire, menu, keys });
     }
     return out;
   }
-  const nav = { dir: '', next: 0, fire: false, menuSince: 0 };
+  const nav = { dir: '', next: 0, fire: false, menuPrev: false, keysPrev: {} };
+  const PAD_KEYS = { space: 'Space', f1: 'F1' };
   function padLoop(now) {
     const pads = readPads();
     // Status-Anzeige
@@ -1503,11 +1512,18 @@
       if (S.bk && (S.mode === 'game' || S.mode === 'pause')) { S.bk.releaseAll(); S.padSent = []; S.bk.setPort(S.port, !S.padCount); }
     }
     const p = pads[0];
+    const menuEdge = !!(p && p.menu) && !nav.menuPrev;
+    nav.menuPrev = !!(p && p.menu);
     if (S.mode === 'game') {
       pads.slice(0, 2).forEach((st, i) => forwardPad(i, st, i === 0 ? S.port : (S.port === 2 ? 1 : 2)));
       if (pads.some(q => q.fire)) S.firstInputAt = S.firstInputAt || Date.now();
-      if (p && p.menu) { nav.menuSince = nav.menuSince || now; if (now - nav.menuSince > 450) { nav.menuSince = 0; openPause(); } }
-      else nav.menuSince = 0;
+      if (menuEdge) openPause();
+      const k = (p && p.keys) || {};
+      if (S.bk) {
+        for (const n in PAD_KEYS) if (k[n] && !nav.keysPrev[n]) S.bk.tapKey(PAD_KEYS[n], 160);
+        if (k.stop && !nav.keysPrev.stop) S.bk.tapKey(S.platform === 'c64' ? 'runStop' : 'Escape', 160);
+      }
+      nav.keysPrev = { ...k };
       nav.fire = !!(p && p.fire);
     } else if (p && !S.modal && (S.mode === 'menu' || S.mode === 'pause')) {
       const dir = p.y < 0 ? 'u' : p.y > 0 ? 'd' : p.x < 0 ? 'l' : p.x > 0 ? 'r' : '';
@@ -1522,8 +1538,7 @@
         else if (S.mode === 'pause') pauseAction(pauseItems[pauseSel].id);
       }
       nav.fire = p.fire;
-      if (p.menu && S.mode === 'pause') { if (!nav.menuSince) { nav.menuSince = now; closePause(); } }
-      else nav.menuSince = 0;
+      if (menuEdge && S.mode === 'pause') closePause();
     } else { nav.dir = ''; nav.fire = !!(p && p.fire); }
     requestAnimationFrame(padLoop);
   }
@@ -1565,6 +1580,12 @@
   $('#sortAz').addEventListener('click', () => setSort('az'));
   $('#sortRecent').addEventListener('click', () => setSort('recent'));
   document.addEventListener('mousedown', unlockAudio);
+  document.addEventListener('touchend', unlockAudio, { passive: true });
+  // iPhone kann kein Vollbild für Webseiten – dann den Knopf weglassen
+  if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+    $('#btnFull').hidden = true;
+    const gf = document.querySelector('#gamebar [data-act="fullscreen"]'); if (gf) gf.hidden = true;
+  }
   window.addEventListener('focus', () => { if (S.mode === 'menu') loadList(false).catch(() => {}); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && S.mode === 'menu') loadList(false).catch(() => {}); });
 
