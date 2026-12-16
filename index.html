@@ -2,8 +2,15 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0d0f1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Brotkasten">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="web/apple-touch-icon.png">
 <title>Brotkasten – C64 Spiele</title>
 <link rel="icon" href="web/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="web/style.css">
@@ -24,7 +31,7 @@
     <button data-act="fullscreen" title="Vollbild">⛶</button>
   </div>
 
-  <div id="soundhint" class="soundhint" hidden>Ton ist aus – einmal klicken oder eine Taste drücken</div>
+  <div id="soundhint" class="soundhint" hidden>Ton ist aus – einmal ins Bild klicken oder tippen</div>
 
   <div id="loader" class="loader" hidden>
     <div class="loader-bg" id="loaderBg"></div>
@@ -128,6 +135,10 @@
     <h3>Steuerung</h3>
     <p>Joystick (USB) oder – ohne Joystick – Pfeiltasten + Leertaste. Die meisten Spiele nutzen <b>Port 2</b>. Bewegt sich nichts, im Menü auf Port 1 umschalten. Die Einstellung merkt sich der Launcher pro Spiel.</p>
     <p><b>Esc gedrückt halten</b> öffnet das Menü (Port, Disk wechseln, Cover, zurück zur Auswahl). <b>Esc kurz</b> ist die RUN/STOP-Taste. Weitere C64-Tasten: <b>Tab</b> = CTRL, <b>linke Wahltaste ⌥</b> = C=, <b>Bild&nbsp;↑</b> (fn&nbsp;+&nbsp;↑) = RESTORE.</p>
+    <p><b>Gamepad</b> (Xbox, PlayStation, 8BitDo …): Steuerkreuz oder Stick = Joystick, <b>A/B</b> und Schultertasten = Feuer, <b>X</b> = Leertaste, <b>Y</b> = F1, <b>Select</b> = RUN/STOP, <b>Start</b> = Menü. Auch im Menü wählst du mit dem Steuerkreuz und startest mit A.</p>
+    <h3>iPad und iPhone</h3>
+    <p>In Safari auf <b>Teilen → Zum Home-Bildschirm</b> tippen. Dann startet der Brotkasten wie eine App ohne Adressleiste, und die Daten bleiben zuverlässiger erhalten. Achtung: Die Home-Bildschirm-App hat einen eigenen Speicher – ROMs und Spiele also dort importieren. Am einfachsten die Sammlungs-ZIP per AirDrop in „Dateien“ legen und über <b>＋ Spiele</b> auswählen.</p>
+    <p>Gamepad in den iOS-Einstellungen unter Bluetooth koppeln und im Brotkasten einmal eine Taste drücken. Für Ton einmal ins Bild tippen. Im Spiel blendet ein Tippen die Leiste mit <i>Menü</i> und <i>‹ Auswahl</i> ein. Amiga-Spiele, die eine Maus brauchen, gehen mit Touch nicht.</p>
     <h3>Wo liegen meine Spiele?</h3>
     <p>Spiele, Cover und ROMs liegen nur im Speicher <b>dieses Browsers auf diesem Gerät</b> – nicht auf GitHub und nicht in der Cloud. Ein anderes Gerät oder ein anderer Browser hat seine eigene Sammlung. Wenn du die Browserdaten für diese Seite löschst, ist die Sammlung weg.</p>
     <p>Deshalb ab und zu sichern: <button class="linkbtn" id="btnBackup">Sammlung als ZIP sichern</button>. Die ZIP auf einem anderen Gerät einfach importieren (<button class="linkbtn" id="btnRestore">ZIP importieren …</button>) – dann ist dort alles wieder da. Eine ZIP deines Mac-Brotkasten-Ordners klappt genauso.</p>
