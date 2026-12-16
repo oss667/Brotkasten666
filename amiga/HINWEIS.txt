@@ -1,0 +1,3 @@
+Dieser Ordner enthält vAmigaWeb (https://github.com/vAmigaWeb/vAmigaWeb),
+basierend auf vAmiga von Dirk W. Hoffmann. Lizenz: GNU GPL v3 (siehe LICENSE-vAmigaWeb-GPL3.txt).
+Angepasst für Brotkasten: Analytics-Skript und Service-Worker entfernt.
