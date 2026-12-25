@@ -423,7 +423,7 @@
     }, true);
     w.addEventListener('mousemove', showGamebar, true);
     w.addEventListener('mousedown', () => { unlockAudio(); showGamebar(); }, true);
-    w.addEventListener('touchstart', () => { unlockAudio(); showGamebar(); }, { capture: true, passive: true });
+    w.addEventListener('touchstart', () => { unlockAudio(); if (!TOUCH_UI) showGamebar(); }, { capture: true, passive: true });
     w.addEventListener('touchend', unlockAudio, { capture: true, passive: true });
     w.addEventListener('dragover', e => e.preventDefault(), true);
     w.addEventListener('drop', e => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
@@ -1557,8 +1557,8 @@
   }
 
   // ================================================================ Touch-Steuerung (iPad/iPhone)
-  // Joystick + Feuer, Bildschirm-Tastatur (C64/Amiga) und Maus per Wischen (Amiga).
-  // Was pro Spiel eingeschaltet ist, merkt sich der Brotkasten.
+  // Steuerkreuz oder Joystick, frei verschiebbare Knöpfe, Bildschirm-Tastatur (C64/Amiga)
+  // und Maus per Wischen (Amiga). Auswahl pro Spiel, Anordnung/Größe/Sichtbarkeit für alle.
   var T = null;
   const TOUCH_UI = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
   const KB = {
@@ -1578,33 +1578,59 @@
       [['Alt', 'AltLeft', 1.3, 'mod'], ['A', 'leftAmiga', 1.3, 'mod amiga'], ['SPACE', 'Space', 6], ['A', 'rightAmiga', 1.3, 'mod amiga'], ['◀', 'ArrowLeft', 1, 'fn'], ['▼', 'ArrowDown', 1, 'fn'], ['▶', 'ArrowRight', 1, 'fn']]
     ]
   };
-  T = { pad: true, keys: false, mouse: false, st: { x: 0, y: 0 }, fire: false, stickId: null, latched: new Set(), down: new Map() };
-  const spaceKey = () => (S.platform === 'c64' ? 65 : 'Space');
+  const BTN_IDS = ['fire', 'space', 'ret', 'f1', 'stop'];
+  const BTN_KEY = { space: { c64: 65, amiga: 'Space' }, ret: { c64: 47, amiga: 'Enter' }, f1: { c64: 16, amiga: 'F1' }, stop: { c64: 33, amiga: 'Escape' } };
+  const DEF_POS = { dir: { x: .15, y: .68 }, fire: { x: .9, y: .74 }, space: { x: .76, y: .82 }, ret: { x: .9, y: .46 }, f1: { x: .76, y: .56 }, stop: { x: .62, y: .82 } };
+  function loadLayout() {
+    const l = LS.get('touchLayout', null) || {};
+    return { pos: Object.assign({}, l.pos || {}), size: +l.size || 1, op: +l.op || 0.85 };
+  }
+  T = {
+    pad: true, keys: false, mouse: false, dir: 'dpad', btns: ['fire', 'space'],
+    st: { x: 0, y: 0 }, fire: false, latched: new Set(), down: new Map(),
+    arrange: false, settings: false, paused: false, lay: loadLayout()
+  };
+  const isMouse = () => T.mouse && S.platform === 'amiga';
+  const saveLayout = () => LS.set('touchLayout', T.lay);
 
   function loadTouch(g) {
     const p = (LS.get(lk('touch'), {}) || {})[g.key];
+    const d = LS.get('touchDefault', null) || {};
     T.keys = p ? !!p.keys : false;
     T.mouse = p ? !!p.mouse && S.platform === 'amiga' : false;
-    T.pad = p ? !!p.pad : !S.padCount;
+    T.pad = p && 'pad' in p ? !!p.pad : !S.padCount;
+    T.dir = (p && p.dir) || d.dir || 'dpad';
+    T.btns = ((p && p.btns) || d.btns || ['fire', 'space']).filter(b => BTN_IDS.includes(b));
     T.latched.clear();
   }
   function saveTouch() {
     if (!S.cur) return;
     const all = LS.get(lk('touch'), {}) || {};
-    all[S.cur.key] = { keys: T.keys, pad: T.pad, mouse: T.mouse };
+    all[S.cur.key] = { keys: T.keys, pad: T.pad, mouse: T.mouse, dir: T.dir, btns: T.btns };
     LS.set(lk('touch'), all);
+    LS.set('touchDefault', { dir: T.dir, btns: T.btns });
+  }
+  function touchPause(on) {
+    if (!S.bk) return;
+    if (on && !T.paused) { T.paused = true; S.bk.pause(); }
+    else if (!on && T.paused) { T.paused = false; if (S.mode === 'game') S.bk.resume(); }
   }
   function touchReset() {
     if (!T) return;
-    T.st = { x: 0, y: 0 }; T.fire = false; T.stickId = null;
-    const k = $('#tStick .tknob'); if (k) k.style.transform = '';
+    T.st = { x: 0, y: 0 }; T.fire = false;
+    const k = $('#tCtl .tknob'); if (k) k.style.transform = '';
     if (S.bk) {
-      for (const d of T.down.values()) { [].concat(d.ks).forEach(x => S.bk.key(x, false)); d.mods.forEach(m => S.bk.key(m, false)); }
+      for (const d of T.down.values()) { d.ks.forEach(x => S.bk.key(x, false)); d.mods.forEach(m => S.bk.key(m, false)); }
       for (const m of T.latched) S.bk.key(m, false);
       try { S.bk.mouseButton(1, false); S.bk.mouseButton(3, false); } catch (e) {}
+      for (const id in BTN_KEY) try { S.bk.key(BTN_KEY[id][S.platform], false); } catch (e) {}
     }
     T.down.clear(); T.latched.clear();
-    document.querySelectorAll('#touchUI .down, #tKeys .on').forEach(el => el.classList.remove('down', 'on'));
+    document.querySelectorAll('#touchUI .down, #tKeys .on, #tCtl .arm.on').forEach(el => el.classList.remove('down', 'on'));
+    if (S.padSent && S.padSent.touch) {
+      if (S.bk) forwardPad('touch', { x: 0, y: 0, fire: false }, S.padSent.touch.port);
+      delete S.padSent.touch;
+    }
   }
   function buildKeyboard() {
     const el = $('#tKeys');
@@ -1625,85 +1651,196 @@
       el.appendChild(r);
     }
   }
+  // Steuerelemente an ihre Plätze setzen (Mittelpunkt als Anteil der Bildschirmgröße)
+  function placeControls() {
+    const ui = $('#touchUI');
+    ui.style.setProperty('--tc-s', T.lay.size);
+    ui.style.setProperty('--tc-op', T.lay.op);
+    const W = ui.clientWidth || innerWidth, H = ui.clientHeight || innerHeight;
+    document.querySelectorAll('#tCtl .ctl').forEach(el => {
+      if (el.hidden) return;
+      const id = el.dataset.c, p = T.lay.pos[id] || DEF_POS[id];
+      const w = el.offsetWidth, h = el.offsetHeight, m = 8;
+      const cx = Math.min(W - w / 2 - m, Math.max(w / 2 + m, p.x * W));
+      const cy = Math.min(H - h / 2 - m, Math.max(h / 2 + m, p.y * H));
+      el.style.left = Math.round(cx - w / 2) + 'px'; el.style.top = Math.round(cy - h / 2) + 'px';
+    });
+  }
   function applyTouch() {
     if (!T) return;
     const ui = $('#touchUI');
     const on = TOUCH_UI && S.mode === 'game';
     ui.hidden = !on;
-    $('#game').classList.toggle('kbd', on && T.keys);
-    if (!on) return;
-    const amiga = S.platform === 'amiga';
-    if (T.keys && $('#tKeys').dataset.plat !== S.platform) buildKeyboard();
-    $('#tKeys').hidden = !T.keys;
-    const mouse = T.mouse && amiga;
-    const pad = T.pad && !mouse;
-    $('#tStick').hidden = !pad || T.keys;
-    $('#tBtns').hidden = !(pad || mouse) || T.keys;
-    $('#tFire').textContent = mouse ? 'L' : 'FEUER';
-    $('#tAlt').textContent = mouse ? 'R' : 'LEER';
-    $('#tMouse').hidden = !mouse || T.keys;
+    const keys = on && T.keys && !T.arrange;
+    $('#game').classList.toggle('kbd', keys);
+    if (!on) { T.arrange = false; T.settings = false; $('#tSettings').hidden = true; return; }
+    const amiga = S.platform === 'amiga', mouse = isMouse();
+    if (keys && $('#tKeys').dataset.plat !== S.platform) buildKeyboard();
+    $('#tKeys').hidden = !keys;
+    $('#tCtl').hidden = keys || !(T.pad || mouse || T.arrange);
+    const dir = $('#tCtl [data-c="dir"]');
+    dir.hidden = mouse || !(T.pad || T.arrange);
+    dir.classList.toggle('dpad', T.dir !== 'stick');
+    dir.classList.toggle('stick', T.dir === 'stick');
+    for (const id of BTN_IDS) {
+      const b = $('#tCtl [data-c="' + id + '"]');
+      b.hidden = !(T.btns.includes(id) || (mouse && (id === 'fire' || id === 'space')));
+      b.textContent = mouse && id === 'fire' ? 'L' : mouse && id === 'space' ? 'R'
+        : { fire: 'FEUER', space: 'LEER', ret: 'RETURN', f1: 'F1', stop: amiga ? 'ESC' : 'STOP' }[id];
+    }
+    $('#tMouse').hidden = !mouse || keys || T.arrange;
     ui.classList.toggle('mouse', mouse);
+    ui.classList.toggle('arrange', T.arrange);
+    $('#tArrange').hidden = !T.arrange;
+    $('#tSettings').hidden = !T.settings;
     const tb = s => $('#tTools [data-t="' + s + '"]');
     tb('mouse').hidden = !amiga;
     tb('keys').classList.toggle('on', T.keys);
-    tb('pad').classList.toggle('on', pad);
+    tb('pad').classList.toggle('on', T.pad && !mouse);
     tb('mouse').classList.toggle('on', mouse);
-    if (T.keys) requestAnimationFrame(() => $('#game').style.setProperty('--kbh', $('#tKeys').offsetHeight + 'px'));
+    if (keys) requestAnimationFrame(() => $('#game').style.setProperty('--kbh', $('#tKeys').offsetHeight + 'px'));
+    requestAnimationFrame(placeControls);
   }
+  window.addEventListener('resize', () => { if (T && S.mode === 'game' && TOUCH_UI) applyTouch(); });
   function sendTouchJoy() {
     if (!S.bk || S.mode !== 'game') return;
     forwardPad('touch', { x: T.st.x, y: T.st.y, fire: T.fire }, S.port);
     S.firstInputAt = S.firstInputAt || Date.now();
   }
-  // Joystick
+  // iOS: Gesten (Scrollen, Lupe, Doppeltipp-Zoom) über den Steuerelementen unterdrücken
+  $('#touchUI').addEventListener('touchstart', e => {
+    if (e.target.closest('.ctl, #tShield, #tMouse, .tkeys')) e.preventDefault();
+  }, { passive: false });
+  $('#touchUI').addEventListener('contextmenu', e => e.preventDefault());
+  $('#tShield').addEventListener('pointerdown', () => unlockAudio());
+
+  // Richtung: Steuerkreuz (Achsen bevorzugt) oder Joystick
   (() => {
-    const stick = $('#tStick'), knob = stick.querySelector('.tknob');
+    const el = $('#tCtl [data-c="dir"]'), knob = el.querySelector('.tknob');
+    let pid = null;
+    const set = (x, y) => {
+      if (x === T.st.x && y === T.st.y) return;
+      T.st = { x, y };
+      el.querySelectorAll('.arm').forEach(a => {
+        const d = a.dataset.a;
+        a.classList.toggle('on', (d === 'u' && y < 0) || (d === 'd' && y > 0) || (d === 'l' && x < 0) || (d === 'r' && x > 0));
+      });
+      sendTouchJoy();
+    };
     const move = e => {
-      const r = stick.getBoundingClientRect(), R = r.width / 2;
+      const r = el.getBoundingClientRect(), R = r.width / 2;
       const dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
-      const dist = Math.hypot(dx, dy) || 1, max = R * 0.5;
-      const f = dist > max ? max / dist : 1;
-      knob.style.transform = `translate(${dx * f}px, ${dy * f}px)`;
-      let x = 0, y = 0;
-      if (dist > R * 0.22) {
-        const nx = dx / dist, ny = dy / dist;
-        x = nx > 0.38 ? 1 : nx < -0.38 ? -1 : 0;
-        y = ny > 0.38 ? 1 : ny < -0.38 ? -1 : 0;
+      const dist = Math.hypot(dx, dy), stick = T.dir === 'stick';
+      if (stick) {
+        const f = dist > R * 0.5 ? R * 0.5 / dist : 1;
+        knob.style.transform = `translate(calc(-50% + ${dx * f}px), calc(-50% + ${dy * f}px))`;
       }
-      if (x !== T.st.x || y !== T.st.y) { T.st = { x, y }; sendTouchJoy(); }
+      if (dist < R * (stick ? 0.2 : 0.14)) return set(0, 0);
+      // Achsen bekommen beim Steuerkreuz 60°, Diagonalen 30° – so rutscht man nicht versehentlich schräg
+      const deg = Math.atan2(dy, dx) * 180 / Math.PI;
+      const axis = Math.round(deg / 90) * 90;
+      if (Math.abs(deg - axis) <= (stick ? 22.5 : 30)) {
+        const n = ((axis % 360) + 360) % 360;
+        set(n === 0 ? 1 : n === 180 ? -1 : 0, n === 90 ? 1 : n === 270 ? -1 : 0);
+      } else set(dx > 0 ? 1 : -1, dy > 0 ? 1 : -1);
     };
-    stick.addEventListener('pointerdown', e => {
-      e.preventDefault(); unlockAudio();
-      try { stick.setPointerCapture(e.pointerId); } catch (_) {}
-      T.stickId = e.pointerId; move(e);
-    });
-    stick.addEventListener('pointermove', e => { if (e.pointerId === T.stickId) move(e); });
-    const end = e => {
-      if (e.pointerId !== T.stickId) return;
-      T.stickId = null; knob.style.transform = '';
-      if (T.st.x || T.st.y) { T.st = { x: 0, y: 0 }; sendTouchJoy(); }
-    };
-    stick.addEventListener('pointerup', end);
-    stick.addEventListener('pointercancel', end);
-  })();
-  // Feuer / Leertaste (im Maus-Modus: linke / rechte Maustaste)
-  function holdButton(el, down, up) {
     el.addEventListener('pointerdown', e => {
+      if (T.arrange) return;
       e.preventDefault(); unlockAudio();
       try { el.setPointerCapture(e.pointerId); } catch (_) {}
-      el.classList.add('down'); down();
+      pid = e.pointerId; el.classList.add('down'); move(e);
     });
-    const end = () => { if (!el.classList.contains('down')) return; el.classList.remove('down'); up(); };
+    el.addEventListener('pointermove', e => { if (e.pointerId === pid) move(e); });
+    const end = e => {
+      if (e.pointerId !== pid) return;
+      pid = null; el.classList.remove('down'); knob.style.transform = '';
+      set(0, 0);
+    };
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
+  })();
+  // Knöpfe: Feuer, Leertaste, Return, F1, Stop/Esc (im Maus-Modus: Feuer = L, Leertaste = R)
+  document.querySelectorAll('#tCtl .tbtn').forEach(b => {
+    const id = b.dataset.c;
+    let pid = null, t0 = 0, mouseHeld = false;
+    const act = down => {
+      if (!S.bk) return;
+      if (id === 'fire' && (mouseHeld || (down && isMouse()))) { mouseHeld = down; S.bk.mouseButton(1, down); return; }
+      if (id === 'space' && (mouseHeld || (down && isMouse()))) { mouseHeld = down; S.bk.mouseButton(3, down); return; }
+      if (id === 'fire') { T.fire = down; sendTouchJoy(); return; }
+      S.bk.key(BTN_KEY[id][S.platform], down);
+    };
+    b.addEventListener('pointerdown', e => {
+      if (T.arrange) return;
+      e.preventDefault(); unlockAudio();
+      try { b.setPointerCapture(e.pointerId); } catch (_) {}
+      pid = e.pointerId; t0 = performance.now(); b.classList.add('down'); act(true);
+    });
+    const end = e => {
+      if (e.pointerId !== pid) return;
+      pid = null; b.classList.remove('down');
+      const held = performance.now() - t0;
+      if (held < 70) setTimeout(() => act(false), 70 - held); else act(false);
+    };
+    b.addEventListener('pointerup', end);
+    b.addEventListener('pointercancel', end);
+  });
+  // Anordnen: Steuerelemente mit dem Finger verschieben
+  (() => {
+    let drag = null;
+    const ctl = $('#tCtl');
+    ctl.addEventListener('pointerdown', e => {
+      if (!T.arrange) return;
+      const el = e.target.closest('.ctl'); if (!el) return;
+      e.preventDefault(); e.stopPropagation();
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      const r = el.getBoundingClientRect();
+      drag = { el, id: el.dataset.c, pid: e.pointerId, ox: e.clientX - (r.left + r.width / 2), oy: e.clientY - (r.top + r.height / 2) };
+      el.classList.add('dragging');
+    }, true);
+    ctl.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.pid) return;
+      const ui = $('#touchUI'), W = ui.clientWidth || innerWidth, H = ui.clientHeight || innerHeight;
+      T.lay.pos[drag.id] = { x: (e.clientX - drag.ox) / W, y: (e.clientY - drag.oy) / H };
+      placeControls();
+    });
+    const end = e => {
+      if (!drag || e.pointerId !== drag.pid) return;
+      drag.el.classList.remove('dragging'); drag = null; saveLayout();
+    };
+    ctl.addEventListener('pointerup', end);
+    ctl.addEventListener('pointercancel', end);
+    $('#tArrDone').addEventListener('click', () => { T.arrange = false; touchPause(false); applyTouch(); });
+    $('#tArrReset').addEventListener('click', () => { T.lay.pos = {}; saveLayout(); placeControls(); });
+  })();
+  // Einstellungen
+  function syncSettings() {
+    document.querySelectorAll('#tSetDir button').forEach(b => b.classList.toggle('on', b.dataset.v === (T.dir === 'stick' ? 'stick' : 'dpad')));
+    document.querySelectorAll('#tSetBtns button').forEach(b => b.classList.toggle('on', T.btns.includes(b.dataset.v)));
+    $('#tSetBtns [data-v="stop"]').textContent = S.platform === 'c64' ? 'Stop' : 'Esc';
+    $('#tSetSize').value = T.lay.size;
+    $('#tSetOp').value = T.lay.op;
   }
-  const isMouse = () => T.mouse && S.platform === 'amiga';
-  holdButton($('#tFire'),
-    () => { if (!S.bk) return; if (isMouse()) S.bk.mouseButton(1, true); else { T.fire = true; sendTouchJoy(); } },
-    () => { if (!S.bk) return; if (isMouse()) S.bk.mouseButton(1, false); else { T.fire = false; sendTouchJoy(); } });
-  holdButton($('#tAlt'),
-    () => { if (!S.bk) return; if (isMouse()) S.bk.mouseButton(3, true); else S.bk.key(spaceKey(), true); },
-    () => { if (!S.bk) return; if (isMouse()) S.bk.mouseButton(3, false); else S.bk.key(spaceKey(), false); });
+  function openTouchSettings() {
+    touchReset(); touchPause(true);
+    T.settings = true; syncSettings(); applyTouch();
+  }
+  $('#tSetDir').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    T.dir = b.dataset.v; if (!T.pad) T.pad = true;
+    saveTouch(); syncSettings(); applyTouch();
+  });
+  $('#tSetBtns').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const v = b.dataset.v;
+    T.btns = T.btns.includes(v) ? T.btns.filter(x => x !== v) : BTN_IDS.filter(x => x === v || T.btns.includes(x));
+    saveTouch(); syncSettings(); applyTouch();
+  });
+  $('#tSetSize').addEventListener('input', e => { T.lay.size = +e.target.value; saveLayout(); placeControls(); });
+  $('#tSetOp').addEventListener('input', e => { T.lay.op = +e.target.value; saveLayout(); placeControls(); });
+  $('#tSetArrange').addEventListener('click', () => { T.settings = false; T.arrange = true; applyTouch(); });
+  $('#tSetDone').addEventListener('click', () => { T.settings = false; touchPause(false); applyTouch(); });
+  $('#tSettings').addEventListener('click', e => { if (e.target === $('#tSettings')) $('#tSetDone').click(); });
   // Maus: wischen = bewegen, tippen = Klick, zwei Finger = rechte Taste, halten = ziehen
   (() => {
     const ml = $('#tMouse'), pts = new Map();
@@ -1773,19 +1910,18 @@
     };
     kb.addEventListener('pointerup', end);
     kb.addEventListener('pointercancel', end);
-    kb.addEventListener('contextmenu', e => e.preventDefault());
   })();
   $('#tTools').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     const t = b.dataset.t;
     if (t === 'menu') { openPause(); return; }
+    if (t === 'set') { openTouchSettings(); return; }
     touchReset();
     if (t === 'keys') T.keys = !T.keys;
     if (t === 'pad') { T.pad = !(T.pad && !isMouse()); if (T.pad) T.mouse = false; }
     if (t === 'mouse') { T.mouse = !T.mouse; if (T.mouse) T.pad = false; }
     saveTouch(); applyTouch();
   });
-  $('#touchUI').addEventListener('contextmenu', e => e.preventDefault());
 
   // ================================================================ Sonstiges
   function toggleFull() {
