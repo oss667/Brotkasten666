@@ -1,0 +1,70 @@
+BROTKASTEN – C64- und Amiga-Spiele mit einem Klick
+==================================================
+
+STARTEN
+  Doppelklick auf "Start.command".
+  Es öffnet sich ein Fenster mit allen Spielen. Spiel anklicken (oder mit
+  Joystick/Pfeiltasten auswählen und Feuer/Enter drücken) – fertig.
+
+  Beim allerersten Start blockiert macOS das Skript, weil es aus dem Internet
+  kommt. Dann so:
+    - macOS 14 oder älter: Rechtsklick auf "Start.command" > Öffnen > Öffnen
+    - macOS 15 oder neuer: Systemeinstellungen > Datenschutz & Sicherheit >
+      ganz unten bei "Start.command" auf "Dennoch öffnen" klicken
+  Danach reicht immer ein Doppelklick.
+
+SPIELE VERWALTEN
+  + Spiele      Dateien auswählen – sie werden in den Ordner "Spiele" kopiert
+                und sind beim nächsten Start wieder da.
+                Oder Dateien einfach ins Fenster ziehen.
+  Cover finden  Holt für alle Spiele ohne Cover passende Verpackungsbilder aus
+                dem Internet (Quelle: libretro-thumbnails).
+  ⋯ / Rechtsklick auf eine Kachel:
+                Cover suchen (Verpackung oder Titelbild auswählen),
+                Umbenennen, Im Finder zeigen, Löschen.
+  Löschen ist endgültig – nur direkt danach gibt es ein paar Sekunden
+  lang "Rückgängig".
+
+ORDNER
+  Spiele/          C64-Spiele – am Anfang leer. Erlaubt: .d64 .g64 .d81 .t64
+                   .prg .p00 .crt .tap .zip und .sid (Musik).
+  Cover/           Cover der C64-Spiele.
+  ROMs/            Deine C64-ROMs (Kernal, Basic, Zeichensatz, 1541).
+  Amiga/Spiele/    Amiga-Spiele – am Anfang leer. Erlaubt: .adf .adz .dms
+                   .hdf .exe .zip
+  Amiga/Cover/     Cover der Amiga-Spiele.
+  Amiga/Kickstart/ Deine Kickstart-ROMs (1.3 für Amiga 500, 3.1 für A1200).
+  system/          Technik – nicht anfassen.
+
+  Dateiname = Spielname. Mehrere Disks: Spiel_Disk1.adf, Spiel_Disk2.adf
+  (oder "Disk 1 of 2", "_S1"/"_S2") – sie werden zu einem Spiel zusammengefasst.
+
+AMIGA
+  Oben links zwischen C64 und Amiga umschalten. Jeder Computer hat seine
+  eigene Spieleliste, eigene Cover und eigenen Import.
+  Standard ist ein Amiga 500 mit Kickstart 1.3. Spiele mit "AGA", "A1200"
+  oder "CD32" im Namen starten als Amiga 1200 mit Kickstart 3.1. Im Menü
+  (Esc halten) lässt sich das Modell pro Spiel umstellen.
+  Maus: einmal ins Bild klicken, dann steuert deine Maus den Amiga.
+  Esc gibt die Maus wieder frei.
+  Disk 2 steckt automatisch im zweiten Laufwerk (DF1).
+  Deine Kickstart 1.3 ist eine gepatchte Version ("Guardian"), die bei
+  fremden Bootblöcken eine Virenwarnung zeigt – der Launcher bestätigt sie
+  automatisch.
+
+IM SPIEL
+  Esc gedrückt halten = Menü (Joystick-Port, Disk wechseln, Cover, zurück)
+  Esc kurz            = RUN/STOP (C64) bzw. Esc-Taste (Amiga)
+  C64: Tab = CTRL, linke Wahltaste (⌥) = C=, fn + Pfeil hoch = RESTORE
+  Ohne Joystick: Pfeiltasten + Leertaste.
+  Bewegt sich nichts? Im Menü auf Joystick-Port 1 umschalten (wird pro Spiel
+  gemerkt).
+
+BEENDEN
+  Fenster schließen. Der kleine Hintergrund-Server läuft bis zum Neustart des
+  Macs weiter (oder im Launcher unter "?" > "Server beenden").
+
+Emulatoren: vc64web (VirtualC64) und vAmigaWeb (vAmiga), beide von
+Dirk W. Hoffmann und mithrendal, GPL-3.0
+(Quellcode: https://github.com/vc64web/virtualc64web,
+            https://github.com/vAmigaWeb/vAmigaWeb)

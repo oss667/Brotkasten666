@@ -32,19 +32,55 @@
   </div>
 
   <div id="touchUI" hidden>
+    <div id="tShield"></div>
     <div id="tMouse" hidden></div>
-    <div id="tStick" class="tstick" hidden><div class="tknob"></div></div>
-    <div id="tBtns" class="tbtns" hidden>
-      <button id="tAlt" class="tbtn alt">LEER</button>
-      <button id="tFire" class="tbtn fire">FEUER</button>
+    <div id="tCtl">
+      <div class="ctl dir dpad" data-c="dir">
+        <svg class="dpadg" viewBox="0 0 100 100" aria-hidden="true">
+          <path class="dp-base" d="M39 4H61Q65 4 65 8V35H92Q96 35 96 39V61Q96 65 92 65H65V92Q65 96 61 96H39Q35 96 35 92V65H8Q4 65 4 61V39Q4 35 8 35H35V8Q35 4 39 4Z"/>
+          <rect class="arm" data-a="u" x="35" y="4" width="30" height="31" rx="4"/>
+          <rect class="arm" data-a="d" x="35" y="65" width="30" height="31" rx="4"/>
+          <rect class="arm" data-a="l" x="4" y="35" width="31" height="30" rx="4"/>
+          <rect class="arm" data-a="r" x="65" y="35" width="31" height="30" rx="4"/>
+          <circle class="dp-c" cx="50" cy="50" r="7"/>
+          <path class="dp-ar" d="M50 12L57 24H43ZM50 88L57 76H43ZM12 50L24 43V57ZM88 50L76 43V57Z"/>
+        </svg>
+        <div class="stickg"><div class="tknob"></div></div>
+      </div>
+      <button class="ctl tbtn fire" data-c="fire">FEUER</button>
+      <button class="ctl tbtn" data-c="space">LEER</button>
+      <button class="ctl tbtn" data-c="ret">RETURN</button>
+      <button class="ctl tbtn" data-c="f1">F1</button>
+      <button class="ctl tbtn" data-c="stop">STOP</button>
     </div>
     <div id="tTools">
       <button data-t="keys" title="Tastatur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M6.5 14h.01M17.5 14h.01M9.5 14h5"/></svg></button>
-      <button data-t="pad" title="Joystick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="5.5" r="3"/><path d="M12 8.5v7"/><rect x="4" y="15.5" width="16" height="5" rx="2.5"/></svg></button>
+      <button data-t="pad" title="Steuerung ein/aus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9.5 3.5h5v6h6v5h-6v6h-5v-6h-6v-5h6z"/></svg></button>
       <button data-t="mouse" title="Maus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 3v6"/></svg></button>
+      <button data-t="set" title="Steuerung anpassen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
       <button data-t="menu" title="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
     </div>
     <div id="tKeys" class="tkeys" hidden></div>
+    <div id="tArrange" class="tarrange" hidden>
+      <span>Knöpfe an die gewünschte Stelle ziehen</span>
+      <button id="tArrReset" class="pill">Standard</button>
+      <button id="tArrDone" class="pill primary">Fertig</button>
+    </div>
+    <div id="tSettings" class="tset" hidden>
+      <div class="tset-box">
+        <div class="tset-head"><b>Steuerung</b><span class="small">Richtung und Knöpfe merkt sich jedes Spiel</span></div>
+        <div class="tset-row"><span class="tset-l">Richtung</span>
+          <div class="seg" id="tSetDir"><button data-v="dpad">Steuerkreuz</button><button data-v="stick">Joystick</button></div></div>
+        <div class="tset-row"><span class="tset-l">Knöpfe</span>
+          <div class="tset-chips" id="tSetBtns"><button data-v="fire">Feuer</button><button data-v="space">Leertaste</button><button data-v="ret">Return</button><button data-v="f1">F1</button><button data-v="stop">Stop</button></div></div>
+        <div class="tset-row"><span class="tset-l">Größe</span><input type="range" id="tSetSize" min="0.7" max="1.5" step="0.05"></div>
+        <div class="tset-row"><span class="tset-l">Sichtbarkeit</span><input type="range" id="tSetOp" min="0.15" max="1" step="0.05"></div>
+        <div class="tset-actions">
+          <button id="tSetArrange" class="pill">Knöpfe verschieben</button>
+          <button id="tSetDone" class="pill primary">Fertig</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div id="soundhint" class="soundhint" hidden>Ton ist aus – einmal ins Bild klicken oder tippen</div>
@@ -154,7 +190,9 @@
     <p><b>Gamepad</b> (Xbox, PlayStation, 8BitDo …): Steuerkreuz oder Stick = Joystick, <b>A/B</b> und Schultertasten = Feuer, <b>X</b> = Leertaste, <b>Y</b> = F1, <b>Select</b> = RUN/STOP, <b>Start</b> = Menü. Auch im Menü wählst du mit dem Steuerkreuz und startest mit A.</p>
     <h3>iPad und iPhone</h3>
     <p>In Safari auf <b>Teilen → Zum Home-Bildschirm</b> tippen. Dann startet der Brotkasten wie eine App ohne Adressleiste, und die Daten bleiben zuverlässiger erhalten. Achtung: Die Home-Bildschirm-App hat einen eigenen Speicher – ROMs und Spiele also dort importieren. Am einfachsten die Sammlungs-ZIP per AirDrop in „Dateien“ legen und über <b>＋ Spiele</b> auswählen.</p>
-    <p><b>Ohne Gamepad</b> steuerst du per Touch: links unten der Joystick, rechts <b>FEUER</b> und <b>LEER</b> (Leertaste). Oben rechts im Spiel: <b>Tastatur</b> (C64- bzw. Amiga-Tastatur, z.&nbsp;B. für Kaiser; SHIFT, C= und CTRL gelten für die nächste Taste), <b>Joystick</b> ein/aus, beim Amiga die <b>Maus</b> (übers Bild wischen = bewegen, tippen = Klick, mit zwei Fingern tippen = rechte Taste, kurz halten = ziehen; L und R sind die Maustasten) und <b>Menü</b>. Was du pro Spiel einschaltest, merkt sich der Brotkasten.</p>
+    <p><b>Ohne Gamepad</b> steuerst du per Touch. Oben rechts im Spiel: <b>Tastatur</b> (C64- bzw. Amiga-Tastatur, z.&nbsp;B. für Kaiser; SHIFT, C= und CTRL gelten für die nächste Taste), <b>Steuerung</b> ein/aus, beim Amiga die <b>Maus</b>, <b>Anpassen</b> und <b>Menü</b>.</p>
+    <p>Unter <b>Anpassen</b> wählst du Steuerkreuz oder Joystick und welche Knöpfe du brauchst (Feuer, Leertaste, Return, F1, Stop/Esc). Größe und Sichtbarkeit stellst du mit den Reglern ein, und mit <b>Knöpfe verschieben</b> ziehst du alles dorthin, wo deine Daumen liegen. Steuerkreuz und Knöpfe merkt sich der Brotkasten pro Spiel, die Anordnung gilt für alle.</p>
+    <p>Amiga-Maus: übers Bild wischen = bewegen, tippen = Klick, mit zwei Fingern tippen = rechte Taste, kurz halten = ziehen; L und R sind die Maustasten.</p>
     <p><b>Mit Gamepad:</b> in den iOS-Einstellungen unter Bluetooth koppeln und im Brotkasten einmal eine Taste drücken. Für Ton einmal ins Bild tippen.</p>
     <h3>Wo liegen meine Spiele?</h3>
     <p>Spiele, Cover und ROMs liegen nur im Speicher <b>dieses Browsers auf diesem Gerät</b> – nicht auf GitHub und nicht in der Cloud. Ein anderes Gerät oder ein anderer Browser hat seine eigene Sammlung. Wenn du die Browserdaten für diese Seite löschst, ist die Sammlung weg.</p>
